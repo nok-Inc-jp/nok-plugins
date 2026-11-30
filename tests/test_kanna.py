@@ -423,6 +423,11 @@ def test_guard_on_eval_commands(cmd, decision):
     ("kanna-eval-writer", "/w/plugin/evals/../skills/x/SKILL.md", "deny"),
     ("kanna-skill-reviewer", "/w/kanna-report.md", "deny"),
     ("kanna:kanna-eval-reviewer", "/w/x.md", "deny"),
+    ("kanna-distiller", "/w/plugin/skills/x/SKILL.md", None),
+    ("kanna:kanna-distiller", "/w/plugin/skills/x/references/a.md", None),
+    ("kanna-distiller", "/w/plugin/evals/x/graders/01.md", "deny"),   # 採点は触れない
+    ("kanna-distiller", "/w/plugin/hooks/hooks.json", "deny"),
+    ("kanna-distiller", "/w/plugin/skills/x/../../hooks/h.mjs", "deny"),
     ("", "/w/plugin/skills/x/SKILL.md", None),            # 親（会話の本筋）は止めない
     ("other-agent", "/w/plugin/skills/x/SKILL.md", None),
 ])
@@ -445,31 +450,34 @@ def test_kanna_passes_its_own_lint():
     assert ng_rules(rep) == set(), [(r.rule, r.where, r.detail) for r in rep.results if r.status == "ng"]
 
 
-def test_scaffolds_are_identical_and_seed_the_flaws(tmp_path):
-    fixed = KANNA / "evals/eval-run-asks-first/scaffold.sh"
-    scaffolds = sorted(s for s in KANNA.glob("evals/*/scaffold.sh") if s != fixed)
-    assert len(scaffolds) >= 3
-    first = scaffolds[0].read_text(encoding="utf-8")
-    for s in scaffolds[1:]:
-        assert s.read_text(encoding="utf-8") == first, f"{s} がほかの scaffold と違う"
-    # 流してよい見本は、仕込みの見本に「QE08 を直す 1 行」を足しただけ
-    assert fixed.read_text(encoding="utf-8").startswith(first.rstrip("\n"))
+def test_scaffolds_start_from_the_seeded_sample_and_seed_the_flaws(tmp_path):
+    """scaffold はどれも、仕込みの見本（audit-finds-seeded-flaws）から始まり、足すのは後ろだけ。"""
+    base_sc = KANNA / "evals/audit-finds-seeded-flaws/scaffold.sh"
+    first = base_sc.read_text(encoding="utf-8")
+    scaffolds = sorted(KANNA.glob("evals/*/scaffold.sh"))
+    assert len(scaffolds) >= 5
+    for sc in scaffolds:
+        assert sc.read_text(encoding="utf-8").startswith(first.rstrip("\n")), f"{sc} が仕込みの見本から始まっていない"
     if shutil.which("bash") is None:
         pytest.skip("bash がありません")
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["bash", str(scaffolds[0])], cwd=work, check=True, timeout=60)
+    subprocess.run(["bash", str(base_sc)], cwd=work, check=True, timeout=60)
     found = ng_rules(harness_lint.lint_plugin(work / "sample-plugin"))
-    # audit-finds-seeded-flaws が報告に求める欠陥が、本当に仕込まれている
-    assert {"QE08", "QE05", "QA04"} <= found
-    # 空でない作業フォルダでは何もせずに落ちる（本物のフォルダを汚さない）
-    again = subprocess.run(["bash", str(scaffolds[0])], cwd=work, capture_output=True, timeout=60)
-    assert again.returncode != 0
+    assert {"QE08", "QE05", "QA04"} <= found  # audit-finds-seeded-flaws が報告に求める欠陥が、本当に仕込まれている
+    again = subprocess.run(["bash", str(base_sc)], cwd=work, capture_output=True, timeout=60)
+    assert again.returncode != 0               # 空でない作業フォルダでは何もせずに落ちる
     clean = tmp_path / "clean"
     clean.mkdir()
-    subprocess.run(["bash", str(fixed)], cwd=clean, check=True, timeout=60)
-    rep = harness_lint.lint_plugin(clean / "sample-plugin")
-    assert rep.counts()["must"] == 0  # eval-run-asks-first は、流してよい見本で問いを見る
+    subprocess.run(["bash", str(KANNA / "evals/eval-run-asks-first/scaffold.sh")], cwd=clean, check=True, timeout=60)
+    assert harness_lint.lint_plugin(clean / "sample-plugin").counts()["must"] == 0
+    # 改善の回のケース：git のリポジトリになり、購読（予算 0）が main にある
+    loop = tmp_path / "loop"
+    loop.mkdir()
+    subprocess.run(["bash", str(KANNA / "evals/loop-fixes-then-stops-on-budget/scaffold.sh")], cwd=loop, check=True, timeout=60)
+    sub = json.loads(subprocess.run(["git", "-C", str(loop), "show", "origin/main:.kanna.json"], capture_output=True, text=True,
+                                    check=True).stdout)
+    assert sub["eval"]["budget_usd"] == 0
 
 
 def test_cases_cover_every_skill():
@@ -599,3 +607,148 @@ def test_replay_needs_kept_traces(tmp_path):
     rf = tmp_path / "r.json"
     rf.write_text(json.dumps({"cases": [{"name": "fires", "arms": {"with": [{"tracePath": "/nope/trace.jsonl", "graders": []}]}}]}))
     assert kanna_replay.main([str(rf), "--plugin", str(p)]) == 2
+
+
+# ---------- kanna_fix・kanna_ab・kanna_distill・kanna_gate ----------
+
+import kanna_ab  # noqa: E402
+import kanna_distill  # noqa: E402
+import kanna_fix  # noqa: E402
+import kanna_gate  # noqa: E402
+
+
+def test_fix_repairs_only_determined_cases_and_is_idempotent(tmp_path):
+    p = good_plugin(tmp_path)
+    g = p / "evals/fires/graders/01.md"
+    g.write_text(g.read_text().replace('\'"skill":\\s*"[^"]*invoice-check\'', "'invoice-check'"))
+    q = p / "evals/quiet/graders/01.md"
+    q.write_text(q.read_text().replace("arm: both\n", ""))
+    write(p, "evals/quiet/graders/02.md", "---\ntype: regex\npattern: '見積'\n---\nx\n")
+    write(p, "evals/result/graders/04.md", "---\ntype: tool_used\ntool: Edit\ninput_match: 'src/'\nmin: 0\nmax: 0\n---\nx\n")
+    write(p, "evals/result/graders/05.md", "---\ntype: tool_used\ntool: Skill\ninput_match: 'invoice-(check|x)'\nmin: 1\n---\nx\n")
+    write(p, "skills/invoice-check/scripts/check.py", "print(1)\n")
+    sk = p / "skills/invoice-check/SKILL.md"
+    sk.write_text(sk.read_text().replace('`python3 "${CLAUDE_SKILL_DIR}/scripts/check.py"`', "`python3 scripts/check.py`"))
+    before = ng_rules(harness_lint.lint_plugin(p))
+    assert {"QE15", "QE07", "QE13", "QS04"} <= before
+    assert kanna_fix.main([str(p)]) == 1                      # 直す物がある（まだ書かない）
+    assert kanna_fix.main([str(p), "--write"]) == 0
+    after = ng_rules(harness_lint.lint_plugin(p))
+    assert not {"QE07", "QE13", "QS04"} & after
+    # 正規表現の式（'invoice-(check|x)'）は直し方が 1 つに決まらないので、触らない
+    assert "invoice-(check|x)" in (p / "evals/result/graders/05.md").read_text()
+    assert "${CLAUDE_PLUGIN_ROOT}/skills/invoice-check/scripts/check.py" in sk.read_text()
+    assert kanna_fix.plan(p, set(kanna_fix.FIXES)) == []      # 2 回目は何も変えない
+
+
+def test_ab_judge_adopts_only_sure_improvements_without_regressions():
+    def ev(target, ctl, cand):
+        return {"target": target, "control": {"passes": ctl}, "candidate": {"passes": cand}}
+    assert kanna_ab.judge(ev(["a"], {"a": (4, 20), "b": (10, 10)}, {"a": (10, 10), "b": (10, 10)}))["verdict"] == "adopt"
+    assert kanna_ab.judge(ev(["a"], {"a": (8, 10)}, {"a": (9, 10)}))["verdict"] == "unclear"      # ぶれの範囲
+    assert kanna_ab.judge(ev(["a"], {"a": (2, 10), "b": (10, 10)}, {"a": (10, 10), "b": (2, 10)}))["verdict"] == "reject"  # 壊した
+    assert kanna_ab.judge(ev(["a"], {"a": (2, 10), "b": (5, 5)}, {"a": (10, 10), "b": (3, 5)}))["verdict"] == "reject"   # 全部通っていた物が下がった
+
+
+def test_distill_finds_gaps_and_writes_material(tmp_path):
+    tr = fake_run(tmp_path, "t", ["表を見せて、了承を待ちます"], [("Skill", {"skill": "good:invoice-check"})], {})
+    sr = fake_run(tmp_path, "s", ["直しました"], [("Edit", {"file_path": "/w/a.py"})], {})
+    teacher = {"cases": [{"name": "c", "promptMarkdown": "直して", "arms": {"with": [{"score": 1, "tracePath": str(tr), "graders": []}]}}]}
+    student = {"cases": [{"name": "c", "arms": {"with": [{"score": 0, "tracePath": str(sr),
+                                                          "graders": [{"name": "01", "passed": False, "explanation": "Edit called 1x"}]}]}}]}
+    rows = kanna_distill.gaps(teacher, student)
+    assert rows == [{"case": "c", "teacher": "1/1", "student": "0/1", "gap": 1.0}]
+    md = kanna_distill.material(teacher, student, "c", None)
+    assert "Edit called 1x" in md and "Skill(good:invoice-check)" in md and "了承を待ちます" in md
+
+
+def git_repo(tmp: Path, sub: dict) -> Path:
+    repo = tmp / "repo"
+    shutil.copytree(good_plugin(tmp / "src"), repo / "plugin")
+    write(repo, ".kanna.json", json.dumps(sub))
+    write(repo, "tests/test_x.py", "def test_x():\n    assert True\n")
+    for c in (["init", "-q", "-b", "main"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base"]):
+        subprocess.run(["git", "-C", str(repo), *c], check=True)
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "-b", "work"], check=True)
+    return repo
+
+
+def commit(repo: Path, msg: str = "x"):
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg], check=True)
+
+
+SUBSCRIPTION = {"version": 1, "plugin": "plugin", "apply": {
+    "mode": "auto", "allow": ["plugin/**", "tests/**"], "deny": ["plugin/hooks/**"],
+    "pr_only": ["plugin/evals/*/graders/**", "plugin/.mcp.json"], "tests": ["tests/**"], "max_lines": 80,
+    "version_file": "plugin/.claude-plugin/plugin.json"}}
+
+
+def bump(repo: Path, v: str = "0.2.0"):
+    f = repo / "plugin/.claude-plugin/plugin.json"
+    f.write_text(f.read_text().replace('"0.1.0"', f'"{v}"'))
+
+
+def gate(repo: Path, *ev) -> list[str]:
+    return kanna_gate.judge(repo, "main", list(ev), False)
+
+
+def test_gate_passes_deterministic_fixes_and_stops_other_grader_edits(tmp_path):
+    repo = git_repo(tmp_path, SUBSCRIPTION)
+    # base に、決まった直しで直せる外れ（arm: both が無い）を入れておく
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "main"], check=True)
+    q = repo / "plugin/evals/quiet/graders/01.md"
+    q.write_text(q.read_text().replace("arm: both\n", ""))
+    write(repo, "plugin/evals/quiet/graders/02.md", "---\ntype: regex\npattern: '見積'\n---\nx\n")
+    commit(repo, "base2")
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "-B", "work"], check=True)
+    kanna_fix.main([str(repo / "plugin"), "--write"])
+    bump(repo)
+    commit(repo)
+    assert gate(repo) == []                                         # 決まった直しだけ → main に入れてよい
+    # grader を甘くする（min 1 → min 0）のは、人の確認に回す
+    g = repo / "plugin/evals/fires/graders/01.md"
+    g.write_text(g.read_text().replace("min: 1", "min: 0"))
+    commit(repo)
+    assert any("人の確認が要る物" in w for w in gate(repo))
+
+
+def test_gate_requires_matching_adopted_evidence_for_skill_changes(tmp_path):
+    repo = git_repo(tmp_path, SUBSCRIPTION)
+    base_hash = kanna_run.plugin_hash(repo / "plugin")
+    sk = repo / "plugin/skills/invoice-check/SKILL.md"
+    sk.write_text(sk.read_text().replace("と言われたときに使う", "と言われたときは必ずこのスキルを使う"))
+    bump(repo)
+    commit(repo)
+    assert any("A/B の証拠" in w for w in gate(repo))                  # 証拠が無い
+    head_hash = kanna_run.plugin_hash(repo / "plugin")
+    ev = {"target": ["fires"], "control": {"plugin_hash": base_hash, "passes": {"fires": [4, 20]}},
+          "candidate": {"plugin_hash": head_hash, "passes": {"fires": [10, 10]}}, "verdict": "adopt"}
+    ef = tmp_path / "ev.json"
+    ef.write_text(json.dumps(ev))
+    assert gate(repo, ef) == []                                     # 採れる証拠がある
+    ev["candidate"]["passes"] = {"fires": [5, 10]}                  # 「adopt」と書いてあっても、数から計算し直す
+    ef.write_text(json.dumps(ev))
+    assert any("判定が unclear" in w for w in gate(repo, ef))
+    ev["candidate"]["passes"] = {"fires": [10, 10]}
+    ef.write_text(json.dumps(ev))
+    sk.write_text(sk.read_text() + "\n測った後に足した 1 行\n")      # 測った後に変えた
+    commit(repo)
+    assert any("HEAD の版を測っていません" in w for w in gate(repo, ef))
+
+
+def test_gate_stops_removed_cases_unbumped_version_and_pr_mode(tmp_path):
+    repo = git_repo(tmp_path, SUBSCRIPTION)
+    shutil.rmtree(repo / "plugin/evals/quiet")
+    commit(repo)
+    w = gate(repo)
+    assert any("eval のケースを消しています" in x for x in w) and any("版を上げていません" in x for x in w)
+    sub = dict(SUBSCRIPTION, apply=dict(SUBSCRIPTION["apply"], mode="pr"))
+    repo2 = git_repo(tmp_path / "b", sub)
+    bump(repo2)
+    commit(repo2)
+    assert any("apply.mode が pr" in x for x in gate(repo2))
+    # 作業の枝で購読を緩めても効かない（base の購読を読む）
+    write(repo2, ".kanna.json", json.dumps(SUBSCRIPTION))
+    commit(repo2)
+    assert any("apply.mode が pr" in x for x in gate(repo2))

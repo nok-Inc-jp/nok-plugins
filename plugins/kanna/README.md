@@ -21,6 +21,7 @@ Claude Code のプラグインの**ハーネス**（スキル・エージェン�
 | `/kanna:kanna-eval-design <フォルダ> <スキル>` | 足りない eval（呼ばれる・似ているが呼ばれない・結果・してはいけないこと）を設計し、了承を取って `evals/` に書く |
 | `/kanna:kanna-eval-run <フォルダ>` | 流し方と費用の上限を見せて了承を取り、haiku から eval を回し、台帳で前の回と比べる |
 | `/kanna:kanna-tune <フォルダ> [<ケース>]` | 落ちたケースを手がかりに、スキルを 1 回に 1 か所だけ直して流し直す（ラウンド） |
+| `/kanna:kanna-loop <リポジトリ>` | **改善の回**を 1 回、最後まで回す：決まった直し → eval → 1 か所の直し → 蒸留 → A/B → ゲート → PR（merge の判定なら main へ） |
 
 いちばんよくある流れ：
 
@@ -42,13 +43,23 @@ Claude Code のプラグインの**ハーネス**（スキル・エージェン�
 | エージェント | `kanna-skill-reviewer` | スキルとエージェントの文面を読む（読むだけ） |
 | エージェント | `kanna-eval-reviewer` | eval の採点を意地悪く読む（読むだけ） |
 | エージェント | `kanna-eval-writer` | `evals/` の中にだけケースを書く |
+| エージェント | `kanna-distiller` | 上位のモデルが通り下位のモデルが落ちた回から、解き方の教えを 1 つ書く（スキルの本文と references の中だけ） |
+| スキル | `kanna-loop` | 改善の回（定期の回から呼ばれる） |
 | フック | `hooks/kanna-guard.mjs` | eval を費用の上限なしで流させない・書ける場所を絞る |
 | 道具 | `scripts/harness_lint.py` | ハーネスの決まり（31 件）を、流さずに点検する |
 | 道具 | `scripts/eval_ledger.py` | eval の結果を台帳に残し、前の回と比べる（差が偶然で起きる確率 p をつける） |
 | 道具 | `scripts/kanna_replay.py` | `--keep-temp` で残した回に、今の grader を当て直す（利用料ゼロ。grader を直したら流す前に） |
+| 道具 | `scripts/kanna_fix.py` | 直し方が 1 つに決まる外れ（grader の当て方・相対パス・tags）だけを機械で直す（冪等） |
+| 道具 | `scripts/kanna_ab.py` | 直す前の版と直した版を同じ条件で流し、ケースごとの p 値で adopt / reject / unclear を決めて証拠を残す |
+| 道具 | `scripts/kanna_distill.py` | 上位のモデルが通り下位のモデルが落ちたケースを出し、教えを書くための材料を作る |
+| 道具 | `scripts/kanna_gate.py` | 改善の回の変更を main に入れてよいかの判定（購読・範囲・決まった直しだけか・版・作りの質・A/B の証拠） |
 | 道具 | `scripts/kanna_run.py` | eval の命令をケースの tags から組み、ケースごとの費用から見積もり、`--yes` で流して台帳に足す |
 
 決まりの一覧と直し方は `skills/kanna-audit/references/rules.md`。
+
+## 改善の回（自動で良くする）
+
+リポジトリの main に `.kanna.json`（購読）を置くと、定期の回が `/kanna:kanna-loop` でそのプラグインを良くする。何が自動で main に入り、何が人の確認に回るかは `kanna_gate.py` が決める。仕組みと購読の書き方は、nok-plugins の `docs/improvement-loop.md`、雛形は `templates/repo/.kanna.json`。
 
 ## 動かすもの・送るもの
 

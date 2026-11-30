@@ -4,6 +4,7 @@
 //      上位のモデル（opus・fable）や、本物の MCP サーバーを起こす流し方は、人に確かめる（ask）。
 //   2. kanna-eval-writer は、プラグインの evals/ の中（results/ を除く）にしか書けない。
 //   3. 読むだけの役（kanna-skill-reviewer・kanna-eval-reviewer）は、書く道具も Bash も使えない。
+//   4. kanna-distiller は、スキルの SKILL.md と references/ の中にしか書けない（蒸留の教えを書く役）。
 // 外の依存を使わない。読めない入力では止めない（安全に通す。止めるのは、はっきり分かるときだけ）。
 import { readFileSync } from "node:fs";
 
@@ -41,6 +42,14 @@ if (agent === "kanna-eval-writer" && WRITE_TOOLS.has(tool)) {
   const inEvals = /(^|\/)evals\//.test(p) && !/(^|\/)evals\/results\//.test(p) && !p.split("/").includes("..");
   if (!inEvals) {
     decide("deny", `kanna-eval-writer が書けるのは evals/ の中（results/ を除く）だけです：${p || "（パスが無い）"}。スキルや本体を直す案は、返事に書いてください。`);
+  }
+}
+
+if (agent === "kanna-distiller" && WRITE_TOOLS.has(tool)) {
+  const p = String(input.file_path || input.notebook_path || "").replaceAll("\\", "/");
+  const ok = /(^|\/)skills\/[^/]+\/(SKILL\.md|references\/[^/]+\.md)$/.test(p) && !p.split("/").includes("..");
+  if (!ok) {
+    decide("deny", `kanna-distiller が書けるのは、スキルの SKILL.md と references/ の中だけです：${p || "（パスが無い）"}。`);
   }
 }
 

@@ -44,6 +44,30 @@ LARGE = ("opus", "fable", "claude-opus", "claude-fable")
 TOOLS_FOR_TAG = {"needs-bash": ["Bash"], "needs-write": ["Write", "Edit"], "needs-web": ["WebFetch", "WebSearch"]}
 
 
+HASH_SKIP = ("evals/results/", "evals/ledger.jsonl", "node_modules/", "__pycache__/", ".pytest_cache/")
+
+
+def plugin_hash(plugin: Path) -> str:
+    """プラグインのフォルダの指紋。台帳・結果・依存の置き場は数えない（測った版と、判定する版が同じかを確かめるため）。"""
+    import hashlib
+    hs = hashlib.sha256()
+    root = Path(plugin).resolve()
+    for p in sorted(root.rglob("*")):
+        rel = p.relative_to(root).as_posix()
+        if not p.is_file() or any(rel.startswith(s) or f"/{s}" in f"/{rel}" for s in HASH_SKIP):
+            continue
+        hs.update(rel.encode() + b"\0" + p.read_bytes() + b"\0")
+    return hs.hexdigest()[:16]
+
+
+def read_budget(path: Path) -> dict:
+    try:
+        b = json.loads(path.read_text(encoding="utf-8"))
+        return {"limit": float(b.get("limit", 0)), "spent": float(b.get("spent", 0)), "runs": list(b.get("runs") or [])}
+    except (OSError, ValueError):
+        return {}
+
+
 def select_cases(plugin: Path, tags: list[str], case_glob: str | None) -> list[harness_lint.Case]:
     m = harness_lint.load_manifest(plugin)
     rep = harness_lint.Report("plan")
@@ -189,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--out-root", default=".kanna/runs")
     ap.add_argument("--claude", default="claude")
+    ap.add_argument("--round-budget", type=Path,
+                    help="回の予算の帳簿（{limit, spent}）。上限を足すと超える回は流さず、流したら使った額を足す")
     try:
         args = ap.parse_args(argv)
     except SystemExit as e:
@@ -204,6 +230,15 @@ def main(argv: list[str] | None = None) -> int:
     if not args.yes:
         print("run は --yes が無いと流さない。plan を見せて、了承を取ってから --yes を付ける", file=sys.stderr)
         return 2
+    if args.round_budget:
+        b = read_budget(args.round_budget)
+        if not b:
+            print(f"予算の帳簿が読めない：{args.round_budget}", file=sys.stderr)
+            return 2
+        if b["spent"] + plan["max_cost_usd"] > b["limit"] + 1e-9:
+            print(f"回の予算を超える（使った ${b['spent']:.2f} ＋ この回の上限 ${plan['max_cost_usd']:.2f} ＞ 予算 ${b['limit']:.2f}）。流さない",
+                  file=sys.stderr)
+            return 2
     print(render(plan), flush=True)
     out = Path(plan["out_dir"])
     out.mkdir(parents=True, exist_ok=True)
@@ -213,6 +248,22 @@ def main(argv: list[str] | None = None) -> int:
     with (out / "log.txt").open("w", encoding="utf-8") as log:
         code = subprocess.call(plan["command"], env=env, stdout=log, stderr=subprocess.STDOUT)
     result = out / "result.json"
+    cost = 0.0
+    if result.exists():
+        try:
+            cost = float(json.loads(result.read_text(encoding="utf-8")).get("costUsd") or 0)
+        except ValueError:
+            cost = 0.0
+    # 流した版の指紋と命令を、結果の隣に残す（kanna_ab.py・kanna_gate.py が、測った版と判定する版を突き合わせる）
+    (out / "run.json").write_text(json.dumps({
+        "plugin": plan["plugin"], "plugin_hash": plugin_hash(Path(plan["plugin"])), "cases": plan["cases"],
+        "model": args.model, "runs": args.runs, "command": plan["command"], "exit": code, "cost_usd": cost,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    if args.round_budget:
+        b = read_budget(args.round_budget)
+        b["spent"] = round(b["spent"] + cost, 4)
+        b["runs"].append({"out": str(out), "cost_usd": cost})
+        args.round_budget.write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
     if not result.exists():
         print(f"結果が無い（終わりの値 {code}）。{out / 'log.txt'} を読む", file=sys.stderr)
         return 2
