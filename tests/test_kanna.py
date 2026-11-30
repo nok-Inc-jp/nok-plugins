@@ -752,3 +752,11 @@ def test_gate_stops_removed_cases_unbumped_version_and_pr_mode(tmp_path):
     write(repo2, ".kanna.json", json.dumps(SUBSCRIPTION))
     commit(repo2)
     assert any("apply.mode が pr" in x for x in gate(repo2))
+
+
+def test_loop_skill_keeps_ledger_and_adds_missing_cases():
+    # 2026-11-30 の fude の回で分かったこと：台帳を戻して記録を失った・版の決め打ちでゲートが pr になった
+    skill = (KANNA / "skills/kanna-loop/SKILL.md").read_text(encoding="utf-8")
+    assert "1b. **足りないケース**" in skill and "QG01" in skill
+    assert "ledger.jsonl" in skill and "消さずにコミットに含める" in skill
+    assert "版の決め打ち" in skill

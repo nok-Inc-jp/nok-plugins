@@ -27,6 +27,7 @@ main に入れてよいかは `kanna_gate.py` が `VERDICT: merge` と言った�
 ```
 - [ ] 0. 支度：購読を読み、枝を切り、帳簿を作った
 - [ ] 1. 決まった直しを入れた（kanna_fix）
+- [ ] 1b. eval の無いスキルに、呼ばれる・呼ばれないのケースを足した
 - [ ] 2. 基準の回を流した（haiku）
 - [ ] 3. 落ちた所を分けた（流し方・入力・採点・プラグイン）
 - [ ] 4. プラグインの落ち方を 1 か所直し、A/B で確かめた（kanna-tune の手順）
@@ -41,6 +42,7 @@ main に入れてよいかは `kanna_gate.py` が `VERDICT: merge` と言った�
    ```
    `.kanna/` はコミットしない（`.gitignore` に無ければ、PR の説明に書く）。
 1. **決まった直し**。`python3 K/kanna_fix.py <plugin> --write --skip <購読の fix.skip を , で>`。変わった物があれば、それだけで 1 コミットにする（「決まった直し」）。
+1b. **足りないケース**。`harness_lint.py` の QG01・QG02 が出たスキル（モデルが呼べるのに、呼ばれる・呼ばれないのケースが無い）に、[../kanna-eval-design/references/case-patterns.md](../kanna-eval-design/references/case-patterns.md) の T と N の型でケースを 1 件ずつ足す（N は隣のスキルの依頼か、同じ語を含む別の頼み）。人が見ていない回では、表の了承の代わりを購読がする（足すのは新しいケースだけ。既にあるケースは変えない）。書いたら `harness_lint.py --probe-scaffold` を通し、1 コミットにする。
 2. **基準の回**。`python3 K/kanna_run.py run <plugin> --runs <eval.runs> --keep-temp --round-budget .kanna/round-budget.json --yes --note "改善の回：基準"`。全部が通り、ぶれも無ければ 5 へ進む。
 3. **分ける**。落ちたケースごとに `K/kanna_replay.py` と `K/harness_lint.py` を当て、[../kanna-eval-run/references/run-protocol.md](../kanna-eval-run/references/run-protocol.md) の「落ちた理由の分け方」で分ける。採点・流し方・入力は直さずに記録する（PR の説明に書く）。
 4. **プラグインの落ち方を直す**（1 か所）。対照として今の版を `.kanna/control/<plugin>` に写し、[../kanna-tune/references/tuning.md](../kanna-tune/references/tuning.md) の「よくある落ち方」から 1 つ選んで直す。確かめる：
@@ -50,7 +52,7 @@ main に入れてよいかは `kanna_gate.py` が `VERDICT: merge` と言った�
    ```
    `adopt` でなければ直しを戻す（`git checkout -- <ファイル>`）。`adopt` ならコミットする。
 5. **蒸留**。同じケースを sonnet と haiku で流し（`--model sonnet --runs 3 --keep-temp`、予算の帳簿つき）、`python3 K/kanna_distill.py gaps <sonnet の result.json> <haiku の result.json>` で差のあるケースを出す。差があれば、いちばん差の大きい 1 件で `material` を作り、Agent で `kanna-distiller` に渡して教えを 1 つ書かせる（書く先はスキルの `SKILL.md` か `references/`。distiller が直接書く）。4 と同じ形で A/B を流し、`adopt` でなければ戻す。
-6. **締め**。採った直しがあれば、版を上げ（`plugin.json` の `version` の 3 つ目を 1 つ上げる）、CHANGELOG に「何を・なぜ・A/B の数」を書いてコミットする。`python3 K/kanna_gate.py --repo . --run-check --evidence .kanna/ab-*.json` を流す。push して PR を作り、説明に基準の回の点・採った直しと証拠の数・採らなかった直し・採点の誤りの記録を書く。`VERDICT: merge` のときだけ main に入れる。採った直しが無ければ PR を作らない。
+6. **締め**。eval の台帳（`evals/ledger.jsonl`）に回の結果が足されていれば、消さずにコミットに含める（ゲートは台帳を行数に数えない）。採った直し、または 1b で足したケースがあれば、版を上げ（`plugin.json` の `version` の 3 つ目を 1 つ上げる）、CHANGELOG に「何を・なぜ・A/B の数」を書いてコミットする。`python3 K/kanna_gate.py --repo . --run-check --evidence .kanna/ab-*.json` を流す。push して PR を作り、説明に基準の回の点・採った直しと証拠の数・採らなかった直し・採点の誤りの記録を書く。`VERDICT: merge` のときだけ main に入れる。採った直しも足したケースも無ければ PR を作らない。ゲートが「テストの行を消しています」と言い、それが古いテストの版の決め打ち（`== "0.11.0"` など）なら、回の中では直さず PR に残し、決め打ちを「この版以上」にする変更を人に勧める。
 7. **報告**。日本語で短く：基準の回の点、直したこと（採った・採らなかった・数）、蒸留の結果、ゲートの判定と理由、使った費用（帳簿の `spent`）、PR の URL。
 
 ## 返す形
