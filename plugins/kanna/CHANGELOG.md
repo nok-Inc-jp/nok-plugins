@@ -2,6 +2,16 @@
 
 版は `.claude-plugin/plugin.json` の `version`（[semver](https://semver.org/lang/ja/)）。新しい版を上に足す。書き方は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に合わせる（足した・変えた・直した・消した）。
 
+## [0.2.0] - 2026-11-30
+
+### 足した
+
+- 改善の回：スキル `kanna-loop`、エージェント `kanna-distiller`、道具 `kanna_fix.py`（決まった直し）・`kanna_ab.py`（直す前の版との A/B）・`kanna_distill.py`（上位のモデルと下位のモデルの差から教えの材料）・`kanna_gate.py`（main に入れてよいかの判定）
+- `kanna_run.py`：回の予算の帳簿（`--round-budget`）、流した版の指紋（`run.json`）
+- フック：kanna-distiller が書けるのをスキルの SKILL.md と references だけにする
+- eval を 12 件から 15 件に（kanna-loop の呼ばれる・購読が無ければ止まる・予算 0 なら決まった直しだけで止まる）
+- kanna-loop の 1b：eval の無いスキルに呼ばれる・呼ばれないのケースを足す（購読が了承の代わり）。台帳は消さずにコミットに含める。古いテストの版の決め打ちでゲートが pr になったときの扱い（初回の fude の回で分かったこと）
+
 ## [0.1.0] - 2026-11-26
 
 ### 足した

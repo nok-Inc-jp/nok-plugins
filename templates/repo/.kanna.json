@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "plugin": "plugin",
+  "check": ["bash", "scripts/check.sh"],
+  "eval": { "model": "haiku", "runs": 3, "ab_runs": 10, "budget_usd": 3 },
+  "fix": { "skip": [] },
+  "apply": {
+    "mode": "pr",
+    "allow": [
+      "plugin/skills/*/SKILL.md",
+      "plugin/skills/*/references/**",
+      "plugin/agents/*.md",
+      "plugin/evals/**",
+      "plugin/.claude-plugin/plugin.json",
+      "plugin/CHANGELOG.md",
+      "tests/**"
+    ],
+    "deny": ["plugin/scripts/**", "plugin/.mcp.json", "scripts/**", ".github/**", ".claude/**", ".kanna.json", "CLAUDE.md"],
+    "pr_only": ["plugin/evals/*/graders/**", "plugin/evals/*/case.yaml", "plugin/evals/*/scaffold.sh", "plugin/hooks/**"],
+    "tests": ["tests/**"],
+    "max_lines": 80,
+    "version_file": "plugin/.claude-plugin/plugin.json"
+  }
+}
