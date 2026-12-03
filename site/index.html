@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nok-plugins 道具箱の地図</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 社内の道具案内。落ち着いて、迷わせない。顔文字で少しだけ親しみを足す
+   IDEA: 大工の道具箱のふた裏に貼る「どの道具をいつ使うか」の工程表
+   PICTURE: 業務アプリの工程・書く/流す・プラグインを良くする の 3 本の流れ図
+   COLOUR and TYPE: 藍（主）・檜（補）・朱（差し色）。Zen Kaku Gothic New ＋ Noto Sans JP
+   LAYOUT: 流れ図 → 早見表（絞り込み）→ 道具ごとの札 → 入れ方 */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#121a2b,#e8edf7);--mute:light-dark(#4a5670,#a7b3cc);
+ --ai:light-dark(#1d3a8a,#8fb0ff);--ai-f:light-dark(#e7edfb,#16244a);--band:light-dark(#f3f5fa,#111a2e);
+ --hinoki:light-dark(#8a5a12,#f0c77a);--hinoki-f:light-dark(#fbf1df,#2a2010);
+ --shu:light-dark(#d23a12,#ff7a52);--shu-f:light-dark(#fde9e2,#3a1910);
+ --line:light-dark(#d5dbe8,#2a3654);--card:light-dark(#ffffff,#121b30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:900}
+h2{font-size:clamp(24px,3vw,32px);font-weight:900;margin-bottom:8px}
+h3{font-size:20px;font-weight:700}
+p{margin:.4em 0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.alt{background:var(--band)}
+.lead{color:var(--mute);max-width:62ch}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ai);text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);font-size:14px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--ai-f)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+header.hero{display:grid;gap:20px}
+.kao{font-family:"Noto Sans JP",sans-serif;color:var(--hinoki);font-weight:600;white-space:nowrap}
+.diagram{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px}
+.diagram svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px}
+.n-ai{fill:var(--ai-f);stroke:var(--ai)}.n-hi{fill:var(--hinoki-f);stroke:var(--hinoki)}.n-shu{fill:var(--shu-f);stroke:var(--shu)}
+.t-ai{fill:var(--ai)}.t-hi{fill:var(--hinoki)}.t-shu{fill:var(--shu)}.t-m{fill:var(--mute)}
+.lane{fill:var(--band);stroke:none}
+/* 早見表 */
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.tools input{flex:1 1 260px;font:16px "Noto Sans JP",sans-serif;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.chip{font:14px "Noto Sans JP",sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ai);color:var(--bg);border-color:var(--ai)}
+:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--band)}
+td code,.card code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+td code{color:var(--ai);white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.g-app{background:var(--ai-f);color:var(--ai)}.g-write{background:var(--hinoki-f);color:var(--hinoki)}.g-dev{background:var(--shu-f);color:var(--shu)}
+tr[hidden]{display:none!important}
+.empty{padding:20px;color:var(--mute);display:none}
+/* 札 */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card .yomi{color:var(--mute);font-size:14px}
+.card ul{margin:4px 0 0;padding-left:1.1em}.card li{margin:3px 0}
+.card .no{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px;margin-top:auto}
+.card.app{border-top:4px solid var(--ai)}.card.write{border-top:4px solid var(--hinoki)}.card.dev{border-top:4px solid var(--shu)}
+/* 流れ */
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}
+ol.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px 12px 56px;position:relative}
+ol.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--ai);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;margin:0}
+.copy{float:right;font:14px "Noto Sans JP",sans-serif;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--ai-f);color:var(--ai);cursor:pointer}
+.note{border-left:4px solid var(--shu);background:var(--shu-f);padding:12px 16px;border-radius:0 10px 10px 0}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="ページ内の目次">
+ <a href="#map">地図</a><a href="#quick">こんなときは</a><a href="#plugins">道具ごと</a><a href="#flows">よくある流れ</a><a href="#install">入れ方</a>
+</nav>
+
+<section class="band" id="map">
+<div class="wrap">
+<header class="hero">
+ <div>
+  <h1>nok-plugins 道具箱の地図 <span class="kao">(・ω・)ﾉ</span></h1>
+  <p class="lead">ノックの Claude Code プラグイン 8 つを、「いつ・何を・どの順で」使うかで並べました。迷ったら下の「こんなときは」で探してください。</p>
+ </div>
+ <figure style="margin:0">
+ <div class="diagram">
+ <svg viewBox="0 0 960 470" role="img" aria-label="3 本の流れ：業務アプリは fushin、toryo、konomi、takumi の順。記事と自動化は fude と pipe-in。プラグインを良くするのは kanna と ranbiki">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <!-- lane 1 -->
+  <rect class="lane" x="0" y="0" width="960" height="190" rx="10"/>
+  <text x="16" y="26" class="t-ai" font-size="14" font-weight="700">① 業務アプリを作る（上流 → 下流）</text>
+  <g font-size="13" text-anchor="middle">
+   <rect class="n-ai" x="20" y="50" width="190" height="84" rx="10" stroke-width="2"/>
+   <text x="115" y="80" class="t-ai" font-size="18" font-weight="700">fushin 普請</text>
+   <text x="115" y="102" fill="currentColor">何を作るか決める</text>
+   <text x="115" y="122" class="t-m" font-size="12">聞き取り・権限・データ</text>
+   <rect class="n-ai" x="260" y="50" width="190" height="84" rx="10" stroke-width="2"/>
+   <text x="355" y="80" class="t-ai" font-size="18" font-weight="700">toryo 棟梁</text>
+   <text x="355" y="102" fill="currentColor">どう組むか決める</text>
+   <text x="355" y="122" class="t-m" font-size="12">形・構成・運用</text>
+   <rect class="n-ai" x="500" y="50" width="190" height="84" rx="10" stroke-width="2"/>
+   <text x="595" y="80" class="t-ai" font-size="18" font-weight="700">konomi 好み</text>
+   <text x="595" y="102" fill="currentColor">画面を作る・直す</text>
+   <text x="595" y="122" class="t-m" font-size="12">要件→設計→実装→テスト</text>
+   <rect class="n-shu" x="740" y="50" width="200" height="84" rx="10" stroke-width="2"/>
+   <text x="840" y="80" class="t-shu" font-size="18" font-weight="700">takumi 匠</text>
+   <text x="840" y="102" fill="currentColor">守れているか確かめる</text>
+   <text x="840" y="122" class="t-m" font-size="12">報告だけ・直さない</text>
+  </g>
+  <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+   <line x1="212" y1="92" x2="256" y2="92"/><line x1="452" y1="92" x2="496" y2="92"/><line x1="692" y1="92" x2="736" y2="92"/>
+  </g>
+  <g font-size="12" class="t-m" text-anchor="middle">
+   <text x="235" y="160">業務要件シート</text><text x="235" y="176">docs/gyomu-sheet.md</text>
+   <text x="475" y="160">構成メモ</text><text x="475" y="176">docs/kousei.md</text>
+   <text x="715" y="160">実装したコード</text>
+   <text x="840" y="160">docs/takumi-report.md</text>
+  </g>
+  <path d="M840 50 C 840 20, 355 20, 355 48" stroke="var(--shu)" stroke-width="1.4" stroke-dasharray="5 4" fill="none" marker-end="url(#ar)"/>
+  <text x="600" y="22" class="t-shu" font-size="12" text-anchor="middle">設計ができたら実装の前にも（kyoui）</text>
+
+  <!-- lane 2 -->
+  <rect class="lane" x="0" y="205" width="470" height="255" rx="10"/>
+  <text x="16" y="231" class="t-hi" font-size="14" font-weight="700">② 書く・流す</text>
+  <g font-size="13" text-anchor="middle">
+   <rect class="n-hi" x="20" y="250" width="430" height="88" rx="10" stroke-width="2"/>
+   <text x="235" y="278" class="t-hi" font-size="18" font-weight="700">fude 筆</text>
+   <text x="235" y="300" fill="currentColor">書く → 点検 → 書き出す → 記録</text>
+   <text x="235" y="322" class="t-m" font-size="12">ノックのサイト・Zenn・Qiita・note</text>
+   <rect class="n-hi" x="20" y="356" width="430" height="88" rx="10" stroke-width="2"/>
+   <text x="235" y="384" class="t-hi" font-size="18" font-weight="700">pipe-in</text>
+   <text x="235" y="406" fill="currentColor">パイプを作る・直す・流す</text>
+   <text x="235" y="428" class="t-m" font-size="12">成果物の検査と審査・進み具合を見る</text>
+  </g>
+
+  <!-- lane 3 -->
+  <rect class="lane" x="490" y="205" width="470" height="255" rx="10"/>
+  <text x="506" y="231" class="t-shu" font-size="14" font-weight="700">③ プラグインそのものを良くする</text>
+  <g font-size="13" text-anchor="middle">
+   <rect class="n-shu" x="510" y="250" width="430" height="88" rx="10" stroke-width="2"/>
+   <text x="725" y="278" class="t-shu" font-size="18" font-weight="700">kanna 鉋</text>
+   <text x="725" y="300" fill="currentColor">点検 → eval を足す → 回す → 直す</text>
+   <text x="725" y="322" class="t-m" font-size="12">haiku から・費用の上限つき・台帳で比べる</text>
+   <rect class="n-shu" x="510" y="356" width="430" height="88" rx="10" stroke-width="2"/>
+   <text x="725" y="384" class="t-shu" font-size="18" font-weight="700">ranbiki 蘭引</text>
+   <text x="725" y="406" fill="currentColor">上位モデルの解き方を蒸留</text>
+   <text x="725" y="428" class="t-m" font-size="12">スキル 1 枚にして下位モデルへ・効果を測る</text>
+  </g>
+  <line x1="725" y1="340" x2="725" y2="353" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)" marker-start="url(#ar)"/>
+ </svg>
+ </div>
+ <figcaption>業務アプリは ① を左から右へ。記事や自動化は ②、プラグインを作る人は ③。矢印の下は、前の道具が書いて次の道具が読むファイル。</figcaption>
+ </figure>
+</header>
+</div>
+</section>
+
+<section class="band alt" id="quick">
+<div class="wrap">
+ <h2>こんなときは、これ <span class="kao">( ˘ω˘ )</span></h2>
+ <p class="lead">やりたいことの言葉で探せます。スキルは「こう頼めば呼ばれる」ように作ってあるので、呼び方を覚えなくても普通に頼めば動きます。確実に呼びたいときは表の呼び方を使ってください。</p>
+ <div class="tools">
+  <input id="q" type="search" placeholder="例：権限、バックアップ、Zenn、eval" aria-label="やりたいことで絞り込む">
+  <button class="chip" data-g="" aria-pressed="true">すべて</button>
+  <button class="chip" data-g="app" aria-pressed="false">業務アプリ</button>
+  <button class="chip" data-g="write" aria-pressed="false">書く・流す</button>
+  <button class="chip" data-g="dev" aria-pressed="false">プラグイン開発</button>
+ </div>
+ <table class="stack" id="qt"><thead><tr><th>こんなとき</th><th>使う道具</th><th>呼び方</th><th>できる物</th></tr></thead><tbody></tbody></table>
+ <p class="empty" id="empty">当てはまる物がありません (´・ω・`) 言葉を短くしてみてください。</p>
+</div>
+</section>
+
+<section class="band" id="plugins">
+<div class="wrap">
+ <h2>道具ごとの札</h2>
+ <p class="lead">中に入っているスキルと、してくれないこと。「してくれないこと」を知っておくと、次に何を使えばよいかが分かります。</p>
+ <div class="cards" id="cards"></div>
+</div>
+</section>
+
+<section class="band alt" id="flows">
+<div class="wrap">
+ <h2>よくある流れ <span class="kao">φ(・ω・ )</span></h2>
+ <div class="two">
+  <div>
+   <h3>業務アプリをいちから作る</h3>
+   <ol class="steps">
+    <li><b>fushin</b> で業務を聞き取り、業務要件シートを書く。権限の表（<code>kengen-hyo</code>）とデータの持ち方（<code>data-sekkei</code>）もここで。</li>
+    <li><b>toryo</b> でシートから構成メモを書く（<code>kousei</code>）。Web かアプリかで迷えば <code>keitai</code>、認証・バックアップ・退職者の扱いは <code>unyou</code>。</li>
+    <li><b>takumi</b> の <code>kyoui</code> で、実装の前に脅威を洗い出す。</li>
+    <li><b>konomi</b> で画面を作る。できたら <code>check</code> で画面の検査、あとから機能を足すときは <code>change</code>。</li>
+    <li><b>takumi</b> の <code>ninka-check</code>（認可の抜け）と <code>himitsu-check</code>（鍵・個人情報）で、納品の前に確かめる。直すのは自分で。</li>
+   </ol>
+  </div>
+  <div>
+   <h3>プラグインを作る・良くする</h3>
+   <ol class="steps">
+    <li><code>templates/plugin/</code> を写して形を作り、<code>scripts/check.sh</code> を通す。</li>
+    <li><code>/kanna:kanna-audit</code> で点検。報告 <code>kanna-report.md</code> が「何が測れていないか」を教えてくれる。</li>
+    <li><code>/kanna:kanna-eval-design</code> で足りない eval を設計（表を見せて了承を取ってから書く）。</li>
+    <li><code>/kanna:kanna-eval-run</code> で haiku から回す。費用の上限を見せてから流し、台帳で前の回と比べる。</li>
+    <li>落ちたら <code>/kanna:kanna-tune</code> で 1 か所ずつ直す。sonnet で通って haiku で落ちる所は <b>ranbiki</b> で解き方を蒸留。</li>
+    <li>自動で回したいときは <code>.kanna.json</code> を置いて <code>/kanna:kanna-loop</code>（改善の回）。</li>
+   </ol>
+  </div>
+ </div>
+ <p class="note">eval を回すと利用料がかかります。kanna は haiku から始め、上限なしの命令をフックで止めます。opus・fable で回すのは、人が頼んだときだけです。</p>
+</div>
+</section>
+
+<section class="band" id="install">
+<div class="wrap">
+ <h2>入れ方</h2>
+ <p class="lead">非公開のリポジトリなので、GitHub に入れる状態（<code>gh auth login</code> など）で、Claude Code の会話の中で実行します。使う物だけ入れれば十分です。</p>
+ <div style="margin-top:16px"><button class="copy" id="cp">写す</button>
+<pre id="inst">/plugin marketplace add nok-Inc-jp/nok-plugins
+/plugin install kanna@nok-plugins
+/plugin install konomi@nok-plugins
+/plugin install pipe-in@nok-plugins
+/plugin install ranbiki@nok-plugins
+/plugin install fude@nok-plugins
+/plugin install fushin@nok-plugins
+/plugin install toryo@nok-plugins
+/plugin install takumi@nok-plugins</pre></div>
+ <p style="margin-top:12px">pipe-in は、スキルのほかに <code>pipe-in-gen</code> コマンドも要ります（入れ方は pipe-in の <code>docs/guide/plugin.md</code>）。</p>
+ <footer style="margin-top:32px">もとにした資料：このリポジトリの README.md・.claude-plugin/marketplace.json・plugins/kanna/・docs/harness-review.md・docs/patches/（2026-12-03 時点）。pipe-in のスキル名と konomi の残りのスキルは、それぞれのリポジトリを見てください。</footer>
+</div>
+</section>
+
+<script>
+{
+const G={app:'業務アプリ',write:'書く・流す',dev:'プラグイン開発'};
+const Q=[
+ ['app','業務アプリで何を作るか決めたい・業務を聞き取って整理したい','fushin','/fushin:gyomu-sheet','業務要件シート'],
+ ['app','誰が何をできるか（権限）を決めたい・申請と承認を分けたい','fushin','/fushin:kengen-hyo','権限表'],
+ ['app','データの持ち方を決めたい（単価の改定の履歴、個人情報を残す期間など）','fushin','/fushin:data-sekkei','データの分類と持ち方'],
+ ['app','どういう構成で作るか・どのクラウドにするか・インフラを決めたい','toryo','/toryo:kousei','構成メモ docs/kousei.md'],
+ ['app','Web とデスクトップとスマホ、どの形がいいか（オフラインで使う、など）','toryo','/toryo:keitai','構成メモの「形」'],
+ ['app','認証・バックアップ・退職した人のログインをどうするか','toryo','/toryo:unyou','構成メモの運用の節'],
+ ['app','画面・ページ・LP・コンポーネントを作りたい、使いやすく直したい','konomi','/konomi:konomi','画面（好みファイル DESIGN.md に沿う）'],
+ ['app','画面の検査をまとめて流したい','konomi','/konomi:check','検査の結果'],
+ ['app','作ったあとの製品に機能を足したい','konomi','/konomi:change','変更'],
+ ['app','部品とデザイントークンを一覧で見たい','konomi','/konomi:catalog','部品の一覧'],
+ ['app','設計の後・実装の前に、セキュリティの脅威やリスクを洗い出したい','takumi','/takumi:kyoui','docs/takumi-report.md'],
+ ['app','実装の後に、権限チェック（認可）の漏れを見てほしい','takumi','/takumi:ninka-check','報告（コードは直さない）'],
+ ['app','納品前に、鍵が漏れていないか・ログに個人情報が出ていないか見てほしい','takumi','/takumi:himitsu-check','報告（鍵の値は書き写さない）'],
+ ['write','記事を書きたい・題や構成から一緒に考えたい','fude','/fude:fude-write','原稿'],
+ ['write','公開の前に、文体と非公開情報の漏れを見てほしい','fude','/fude:fude-review','点検の結果'],
+ ['write','原稿を Zenn・Qiita・note・ノックのサイトの形にしたい','fude','/fude:fude-export','書き出した下書き'],
+ ['write','公開した記事の URL を記録したい・古い記事を探したい','fude','/fude:fude-care','公開の記録'],
+ ['write','pipe-in のパイプを作る・直す・流す、成果物を検査したい','pipe-in','スラッシュで呼ぶ（人が呼ぶ専用）','パイプ・検査の結果'],
+ ['dev','プラグインのスキル・eval・フックの作りを点検したい','kanna','/kanna:kanna-audit','kanna-report.md（直さない）'],
+ ['dev','スキルに足りない eval（テストケース）を足したい','kanna','/kanna:kanna-eval-design','evals/ のケース'],
+ ['dev','eval を回して、前より良くなったか確かめたい','kanna','/kanna:kanna-eval-run','台帳 evals/ledger.jsonl'],
+ ['dev','eval で落ちた所を直したい・スキルが呼ばれないのを直したい','kanna','/kanna:kanna-tune','1 か所の直し＋比べ'],
+ ['dev','プラグインを自動で良くし続けたい（改善の回）','kanna','/kanna:kanna-loop','PR（判定が merge なら main へ）'],
+ ['dev','Haiku でも Sonnet と同じように解けるようにしたい（スキルの蒸留）','ranbiki','/ranbiki:distill-skill','スキル 1 枚＋効果の測り'],
+];
+const P=[
+ ['fushin','普請','app','(｀・ω・´)ゞ','中小企業向けの業務アプリで、何を作るかを決める。業務の型・権限表・データの分類・求める水準を業務要件シートにまとめる。',['gyomu-sheet：業務要件シートを書く','kengen-hyo：権限表を書く','data-sekkei：データの持ち方を決める'],'作り方（構成）は決めない → toryo'],
+ ['toryo','棟梁','app','( ｀ー´)ノ','業務要件シートから、アプリの形・構成の型・認証・バックアップ・運用を選び、理由つきの構成メモにまとめる。',['kousei：5 つの型から構成を選ぶ','keitai：Web・デスクトップ・スマホの形','unyou：認証・バックアップ・退職者'],'画面は作らない → konomi'],
+ ['konomi','好み','app','(*´ω｀*)','好みに沿った良いフロントエンドを、要件 → 設計 → 実装 → テストまで一貫して作る知識型スキル。日本語の画面向け。',['konomi：作る・直すときの本体','check：画面の検査をまとめて流す','change：作ったあとに機能を足す','catalog：部品とトークンの一覧'],'サーバー側の不具合は対象外'],
+ ['takumi','匠','app','( ・`ω・´)','業務アプリが守れているかを確かめて報告する。設計から脅威を洗い出し、コードの認可と入力の抜け、秘密・依存・個人情報の扱いを見る。',['kyoui：設計の段で脅威を洗い出す','ninka-check：認可の抜けを見る','himitsu-check：鍵と個人情報の漏れを見る'],'直さない。見つけた所は自分で直す'],
+ ['fude','筆','write','φ(..)','1 本の原稿を、ノックのサイト・Zenn・Qiita・note の形式に書き出し、公開前に文体と非公開情報の漏れを点検する。',['fude-write：書く・構成を考える','fude-review：公開前の点検','fude-export：各サービスの形に書き出す','fude-care：公開の記録・古い記事'],'点検に落ちた原稿は勝手に通さない'],
+ ['pipe-in','パイプイン','write','(｡•̀ᴗ-)و','pipe-in のパイプを会話で作る・直す・流す。成果物を検査・審査し、進み具合をアーティファクトで見る。',['スキル 5 つ（どれも人がスラッシュで呼ぶ専用）','pipe-in-gen コマンドが別に要る'],'勝手には呼ばれない。自分で呼ぶ'],
+ ['kanna','鉋','dev','(•̀ᴗ•́)و','プラグインのハーネス（スキル・エージェント・フック・eval）を点検し、足りない eval を設計し、費用に上限を置いて haiku から回し、台帳で前の回と比べる。',['kanna-audit：点検して報告','kanna-eval-design：eval を設計','kanna-eval-run：eval を回して比べる','kanna-tune：落ちた所を 1 か所直す','kanna-loop：改善の回を 1 回']," 了承なしに eval を流さない・grader を甘くしない"],
+ ['ranbiki','蘭引','dev','(ﾉ≧∀≦)ﾉ','上位モデルの解き方を、重みに触れずスキル 1 枚に蒸留して下位モデルに移し、プラセボ対照つきで効果を測る。',['distill-skill：蒸留して効果を測る'],'重みを学習させる蒸留（PyTorch）は対象外。タスクが 60 件に足りないと止まる'],
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tb=document.querySelector('#qt tbody');
+tb.innerHTML=Q.map(r=>`<tr data-g="${r[0]}"><td data-l="こんなとき">${esc(r[1])} <span class="tag g-${r[0]}">${G[r[0]]}</span></td><td data-l="使う道具"><b>${esc(r[2])}</b></td><td data-l="呼び方"><code>${esc(r[3])}</code></td><td data-l="できる物">${esc(r[4])}</td></tr>`).join('');
+document.getElementById('cards').innerHTML=P.map(p=>`<article class="card ${p[2]}"><div class="top"><h3>${esc(p[0])} <span class="yomi">${esc(p[1])}</span></h3><span class="kao">${esc(p[3])}</span></div><p>${esc(p[4])}</p><ul>${p[5].map(s=>`<li>${esc(s)}</li>`).join('')}</ul><p class="no">してくれないこと：${esc(p[6].trim())}</p></article>`).join('');
+const q=document.getElementById('q'),chips=[...document.querySelectorAll('.chip')],empty=document.getElementById('empty');
+let g='';
+function filt(){const w=q.value.trim().toLowerCase();let n=0;
+ for(const tr of tb.rows){const ok=(!g||tr.dataset.g===g)&&(!w||tr.textContent.toLowerCase().includes(w));tr.hidden=!ok;if(ok)n++}
+ empty.style.display=n?'none':'block'}
+q.addEventListener('input',filt);
+chips.forEach(c=>c.addEventListener('click',()=>{g=c.dataset.g;chips.forEach(x=>x.setAttribute('aria-pressed',String(x===c)));filt()}));
+document.getElementById('cp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('inst').textContent);e.target.textContent='写しました (ゝω・)'}catch{e.target.textContent='選んで写してください'}});
+}
+</script>
+</body>
+</html>

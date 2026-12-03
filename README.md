@@ -43,6 +43,7 @@
 | `templates/repo/` | プラグインを置くリポジトリの部品（CI・`check.sh`・PR のテンプレート） | 配られない |
 | `scripts/` | このリポジトリの確かめ（`check.sh`）と、雛形との差を見る道具（`plugin_drift.py`） | 配られない |
 | `tests/` | 道具のテスト | 配られない |
+| `site/` | どのプラグインをいつ使うかの案内ページ（GitHub Pages で出す。`.github/workflows/pages.yml`） | 配られない |
 
 **プラグインに製品のコードを入れない**。試作や振り返りの資料が増えるプラグインは、別のリポジトリに分ける（konomi の試作は `nok-Inc-jp/nok-konomi` の `lab/`）。
 
