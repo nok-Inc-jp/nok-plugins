@@ -7,6 +7,7 @@
 ```
 /plugin marketplace add nok-Inc-jp/nok-plugins
 /plugin install kanna@nok-plugins
+/plugin install koe@nok-plugins
 /plugin install konomi@nok-plugins
 /plugin install pipe-in@nok-plugins
 /plugin install ranbiki@nok-plugins
@@ -23,6 +24,7 @@
 | 名前 | 中身 | 場所 |
 | --- | --- | --- |
 | kanna | プラグインのハーネス（スキル・エージェント・フック・eval）を点検し、足りない eval を設計し、費用に上限を置いて haiku から回し、台帳で前の回と比べる | このリポジトリの `plugins/kanna/` |
+| koe | プラグインを使っていて気づいた声をその場で残し、束ねて知識・Issue・eval のケース候補に振り分ける（MAPE-K の輪で知識が増える） | このリポジトリの `plugins/koe/` |
 | konomi | 好みに沿った良いフロントエンドを、要件からテストまで一貫して作る知識型スキル | 別のリポジトリ（`nok-Inc-jp/nok-konomi` の `plugin/`） |
 | pipe-in | pipe-in のパイプを会話で作る・直す・流す。成果物の検査と審査 | 別のリポジトリ（`nok-Inc-jp/nok-pipe-in` の `plugin/`） |
 | ranbiki | 上位モデルの解き方をスキル1枚に蒸留して下位モデルに移し、プラセボ対照つきで効果を測る | 別のリポジトリ（`nok-Inc-jp/nok-ranbiki` の `plugin/`） |
@@ -36,7 +38,7 @@
 | 場所 | 中身 | 配られるか |
 | --- | --- | --- |
 | `.claude-plugin/marketplace.json` | プラグインの一覧 | 一覧として読まれる |
-| `plugins/<名前>/` | ここに置くプラグインの本体。1 フォルダ 1 プラグイン（今は kanna だけ。ほかは別のリポジトリにある） | 配られる（このフォルダだけ） |
+| `plugins/<名前>/` | ここに置くプラグインの本体。1 フォルダ 1 プラグイン（今は kanna と koe。ほかは別のリポジトリにある） | 配られる（このフォルダだけ） |
 | `docs/` | 決まりの文書（`eval-engineering.md`：eval の作法）と、プラグインの点検の記録（`harness-review.md`） | 配られない |
 | `templates/plugin/` | 新しいプラグインの雛形（公式ディレクトリの基準を通る形） | 配られない |
 | `templates/parts/` | 要るときだけ足す部品（エージェント・フック・MCP） | 配られない |
