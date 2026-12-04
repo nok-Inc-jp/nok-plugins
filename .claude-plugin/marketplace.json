@@ -12,6 +12,13 @@
       "keywords": ["plugins", "skills", "evals", "harness", "quality"]
     },
     {
+      "name": "koe",
+      "source": "./plugins/koe",
+      "description": "プラグインを使っていて気づいたことをその場で声として残し、束ねて知識・Issue・eval のケース候補に振り分ける。MAPE-K の輪で、使うほど知識（回避策・使い方のコツ・既知の不具合）が増える（本体はこのリポジトリの plugins/koe）",
+      "category": "productivity",
+      "keywords": ["feedback", "backlog", "knowledge", "mape-k", "plugins"]
+    },
+    {
       "name": "konomi",
       "source": { "source": "git-subdir", "url": "https://github.com/nok-Inc-jp/nok-konomi.git", "path": "plugin" },
       "description": "好みに沿った良いフロントエンドを、要件→設計→実装→テストまで一貫して作るための知識型スキル（日本語の画面向け。本体は nok-Inc-jp/nok-konomi の plugin/）",
