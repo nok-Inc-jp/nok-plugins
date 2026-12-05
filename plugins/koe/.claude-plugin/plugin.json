@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "koe",
   "displayName": "koe（声）プラグインへの声を知識に育てる",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "プラグインを使っていて気づいたことをその場で声として残し、まとめて束ねて知識・Issue・eval のケース候補に振り分ける。MAPE-K の輪で、使うほど知識（回避策・使い方のコツ・既知の不具合）が増える",
   "author": { "name": "nigoh", "url": "https://github.com/nigoh" },
   "homepage": "https://github.com/nok-Inc-jp/nok-plugins/tree/main/plugins/koe",
