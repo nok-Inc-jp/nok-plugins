@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -62,12 +63,13 @@ def test_bad_plugin_name_and_kind_are_refused(h, capsys):
 
 def test_loop_knowledge_is_returned_on_next_voice(h, capsys):
     run(capsys, "add", "--plugin", "konomi", "--kind", "no-trigger", "--text", "「LP を作って」で konomi が呼ばれない")
-    run(capsys, "know-add", "--plugin", "konomi", "--kind", "no-trigger", "--title", "「LP を作って」で konomi が呼ばれない",
-        "--workaround", "/konomi:konomi と直接呼ぶ", "--voices", "v-20261203-001", "--eval-candidate")
-    assert inbox(h)[0]["status"] == "known" and inbox(h)[0]["ref"] == "konomi/K-001"
+    kid = json.loads(run(capsys, "know-add", "--plugin", "konomi", "--kind", "no-trigger", "--title", "「LP を作って」で konomi が呼ばれない",
+        "--workaround", "/konomi:konomi と直接呼ぶ", "--voices", "v-20261203-001", "--eval-candidate"))["added"].split("/")[1]
+    assert re.fullmatch(r"K-20261203-[0-9a-f]{4}", kid)
+    assert inbox(h)[0]["status"] == "known" and inbox(h)[0]["ref"] == f"konomi/{kid}"
     out = json.loads(run(capsys, "add", "--plugin", "konomi", "--kind", "no-trigger",
                          "--text", "LP を作ってと言ったのに konomi が呼ばれなかった"))
-    assert out["known"] and out["known"][0]["id"] == "K-001"
+    assert out["known"] and out["known"][0]["id"] == kid
     assert out["known"][0]["workaround"] == "/konomi:konomi と直接呼ぶ"
     # 別のプラグインの知識は返さない
     out = json.loads(run(capsys, "add", "--plugin", "fude", "--kind", "no-trigger", "--text", "LP を作っても呼ばれない"))
@@ -100,15 +102,15 @@ def test_mark_unknown_id_changes_nothing(h, capsys):
 
 def test_know_update_resolve_issue_and_voices(h, capsys):
     run(capsys, "add", "--plugin", "konomi", "--kind", "no-trigger", "--text", "a")
-    run(capsys, "know-add", "--plugin", "konomi", "--kind", "no-trigger", "--title", "t")
-    run(capsys, "know-update", "--plugin", "konomi", "K-001", "--issue", "https://example.invalid/1",
+    kid = json.loads(run(capsys, "know-add", "--plugin", "konomi", "--kind", "no-trigger", "--title", "t"))["added"].split("/")[1]
+    run(capsys, "know-update", "--plugin", "konomi", kid, "--issue", "https://example.invalid/1",
         "--add-voices", "v-20261203-001", "--note", "Issue にした")
     assert inbox(h)[0]["status"] == "filed"
-    run(capsys, "know-update", "--plugin", "konomi", "K-001", "--status", "resolved")
+    run(capsys, "know-update", "--plugin", "konomi", kid, "--status", "resolved")
     k = koe.read_jsonl(h / "knowledge" / "konomi.jsonl")[0]
     assert k["status"] == "resolved" and k["voices"] == ["v-20261203-001"] and k["notes"] == ["2026-12-03 Issue にした"]
     md = run(capsys, "know-show", "--plugin", "konomi")
-    assert "K-001" in md and "resolved" in md and "https://example.invalid/1" in md
+    assert kid in md and "resolved" in md and "https://example.invalid/1" in md
     with pytest.raises(SystemExit):
         koe.main(["know-update", "--plugin", "konomi", "K-404", "--status", "open"])
 
@@ -157,3 +159,35 @@ def test_skills_point_at_the_script():
     for s in ["koe", "koe-review"]:
         text = (KOE / "skills" / s / "SKILL.md").read_text(encoding="utf-8")
         assert '${CLAUDE_PLUGIN_ROOT}/scripts/koe.py' in text
+
+
+def test_knowledge_ids_do_not_collide(h, capsys):
+    """チームの何人かが同じ日に足しても、知識の id がぶつからない。"""
+    ids = {json.loads(run(capsys, "know-add", "--plugin", "konomi", "--kind", "flow", "--title", f"t{i}"))["added"]
+           for i in range(30)}
+    assert len(ids) == 30
+
+
+def test_union_merged_duplicates_keep_newest(h, capsys):
+    """git の union merge で同じ知識が 2 行残ったら、updated の新しい方を使い、書くときに 1 行に戻す。"""
+    p = h / "knowledge" / "konomi.jsonl"
+    old = {"id": "K-20261201-aaaa", "plugin": "konomi", "kind": "no-trigger", "title": "t", "status": "open",
+           "voices": ["v-1"], "updated": "2026-12-01T10:00:00+09:00", "notes": []}
+    new = dict(old, status="resolved", updated="2026-12-02T10:00:00+09:00")
+    other = dict(old, id="K-20261201-bbbb", title="u")
+    koe.write_jsonl(p, [new, other, old])  # 古い行が後ろに来ても、新しい方が勝つ
+    ks = koe.read_knowledge(p)
+    assert [k["id"] for k in ks] == ["K-20261201-aaaa", "K-20261201-bbbb"] and ks[0]["status"] == "resolved"
+    run(capsys, "know-update", "--plugin", "konomi", "K-20261201-bbbb", "--note", "n")
+    assert len(koe.read_jsonl(p)) == 2
+
+
+def test_home_reports_git(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("KOE_HOME", str(tmp_path / "k"))
+    assert json.loads(run(capsys, "home"))["git"] is False
+    (tmp_path / "k" / ".git").mkdir(parents=True)
+    out = json.loads(run(capsys, "home"))
+    assert out["git"] is True and out["exists"] is True
+    # 親のフォルダが git なだけ（ホームを dotfiles で管理している、など）では、分け合いとみなさない
+    monkeypatch.setenv("KOE_HOME", str(tmp_path / "k" / "sub" / ".koe"))
+    assert json.loads(run(capsys, "home"))["git"] is False
