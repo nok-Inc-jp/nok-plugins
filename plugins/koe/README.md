@@ -73,7 +73,15 @@ nok のプラグインを使っていて気づいたこと（呼ばれなかっ�
 └── knowledge/<プラグイン>.jsonl  # 知識。状態：open → resolved / wontfix
 ```
 
-チームで知識を分け合うなら、`KOE_HOME` を git のリポジトリにする（`inbox.jsonl` は `.gitignore` に入れて、`knowledge/` だけを共有する）。
+### チームで知識を分け合う
+
+知識はチームのリポジトリ [nok-Inc-jp/nok-koe-knowledge](https://github.com/nok-Inc-jp/nok-koe-knowledge)（非公開）で分け合う。受け箱（`inbox.jsonl`）はそのリポジトリの `.gitignore` に入っていて、各自の手元に残る。
+
+1. 手元に写す：`git clone https://github.com/nok-Inc-jp/nok-koe-knowledge ~/nok-koe-knowledge`
+2. `~/.claude/settings.json` の `env` に足す（Claude Code が流す命令に渡る）：`"env": { "KOE_HOME": "~/nok-koe-knowledge" }`
+3. あとはふだんどおり。`/koe:koe` は手元の知識だけを読み、外へは何も送らない。`/koe:koe-review` が回の始めに取り込み（`git pull`）、了承された行を行った後に `knowledge/` だけをコミットして push する。
+
+知識の id は `K-<日付>-<乱数 4 桁>`（例：`K-20261205-a3f9`）なので、何人かが同じ日に足してもぶつからない。同じ知識を 2 人が直して両方の行が残っても（リポジトリは `knowledge/*.jsonl` を union で merge する）、`updated` の新しい方が使われる。
 
 ## 中身
 
@@ -81,12 +89,12 @@ nok のプラグインを使っていて気づいたこと（呼ばれなかっ�
 | --- | --- | --- |
 | スキル | `koe` | 声を 1 件残す（M） |
 | スキル | `koe-review` | 束ねて振り分け、知識を育てる（A→P→E→K） |
-| 道具 | `scripts/koe.py` | 受け箱と知識の読み書き（`add`・`list`・`stats`・`mark`・`know-add`・`know-update`・`know-show`・`search`） |
+| 道具 | `scripts/koe.py` | 受け箱と知識の読み書き（`add`・`list`・`stats`・`mark`・`know-add`・`know-update`・`know-show`・`search`・`home`） |
 
 ## 動かすもの・送るもの
 
 - 手元で動かす物：`scripts/koe.py`（Python 3 の標準ライブラリだけ）。`KOE_HOME` の中の JSONL を読み書きする。
-- 外へ送る物：`koe` は何も送らない。`koe-review` は、了承された行だけ、`gh api` でそのプラグインのリポジトリ（`plugin.json` の `repository`）に Issue を作り、Issue の状態を読む（送り先は api.github.com、中身は束の要約・例・数）。
+- 外へ送る物：`koe` は何も送らない。`koe-review` は、置き場所が git のリポジトリなら、回の始めに取り込み（`git pull`）、了承された行を行った後に `knowledge/` を push する（送り先はそのリポジトリ）。また、了承された行だけ、`gh api` でそのプラグインのリポジトリ（`plugin.json` の `repository`）に Issue を作り、Issue の状態を読む（送り先は api.github.com、中身は束の要約・例・数）。
 - 秘密（API キーなど）は受け取らない。声と Issue に秘密やお客さまの情報を書かないよう、スキルが伏せる。
 
 ## 版と更新

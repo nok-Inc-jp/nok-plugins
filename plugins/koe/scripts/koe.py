@@ -9,6 +9,8 @@ MAPE-K の置き場所：
   K（知識）     knowledge/<プラグイン>.jsonl … 回るたびに増える。search・know-show で読む
 
 置き場所（KOE_HOME）の決め方：環境変数 KOE_HOME → 作業フォルダの ./.koe/（あれば）→ ~/.koe/
+チームで分け合うときは KOE_HOME を知識のリポジトリ（nok-Inc-jp/nok-koe-knowledge）の手元の写しにする。
+受け箱（inbox.jsonl）はそのリポジトリの .gitignore で各自の手元に残り、knowledge/ だけが共有される。
 """
 from __future__ import annotations
 
@@ -74,6 +76,27 @@ def write_jsonl(p: Path, rows: list[dict]) -> None:
     tmp.replace(p)
 
 
+def read_knowledge(p: Path) -> list[dict]:
+    """知識を読む。同じ id が 2 行あれば（チームで分け合い、git の union merge で両方が残ったとき）、
+    updated の新しい方を残す（同じなら後の行）。並びは最初に出た順。"""
+    order: list[str] = []
+    best: dict[str, dict] = {}
+    for k in read_jsonl(p):
+        kid = k.get("id", "")
+        if kid not in best:
+            order.append(kid)
+            best[kid] = k
+        elif k.get("updated", "") >= best[kid].get("updated", ""):
+            best[kid] = k
+    return [best[i] for i in order]
+
+
+def is_git(h: Path) -> bool:
+    """置き場所そのものが git のリポジトリの根か。親のフォルダが git（ホームを dotfiles で管理している、など）でも、
+    分け合う知識のリポジトリとはみなさない。"""
+    return (h / ".git").exists()
+
+
 def now() -> datetime:
     fixed = os.environ.get("KOE_NOW")  # テスト用
     return datetime.fromisoformat(fixed) if fixed else datetime.now(timezone.utc).astimezone()
@@ -101,7 +124,7 @@ def similarity(a: str, b: str) -> float:
 
 def search(h: Path, plugin: str, text: str, limit: int = 3, threshold: float = 0.3) -> list[dict]:
     scored = []
-    for k in read_jsonl(know_path(h, plugin)):
+    for k in read_knowledge(know_path(h, plugin)):
         s = similarity(text, " ".join([k.get("title", ""), k.get("body", ""), k.get("workaround", "")]))
         if s >= threshold:
             scored.append((s, k))
@@ -118,6 +141,15 @@ def next_id(rows: list[dict], prefix: str) -> str:
         if m:
             n = max(n, int(m.group(1)))
     return f"{prefix}{n + 1:03d}"
+
+
+def know_id(ks: list[dict], t: datetime) -> str:
+    """知識の id。チームの何人かが同時に足してもぶつからないよう、日付と乱数の 4 桁にする（例：K-20261205-a3f9）。"""
+    taken = {k.get("id") for k in ks}
+    while True:
+        kid = f"K-{t:%Y%m%d}-{os.urandom(2).hex()}"
+        if kid not in taken:
+            return kid
 
 
 def cmd_add(a, h: Path) -> int:
@@ -166,7 +198,7 @@ def cmd_stats(a, h: Path) -> int:
     know = {}
     if kdir.is_dir():
         for p in sorted(kdir.glob("*.jsonl")):
-            ks = read_jsonl(p)
+            ks = read_knowledge(p)
             know[p.stem] = {s: sum(1 for k in ks if k.get("status") == s) for s in KNOW_STATUS}
     if a.json:
         print(json.dumps({"new": table, "knowledge": know}, ensure_ascii=False, indent=2))
@@ -206,9 +238,9 @@ def cmd_mark(a, h: Path) -> int:
 def cmd_know_add(a, h: Path) -> int:
     plugin = check_plugin(a.plugin)
     p = know_path(h, plugin)
-    ks = read_jsonl(p)
+    ks = read_knowledge(p)
     t = now()
-    kid = next_id(ks, "K-")
+    kid = know_id(ks, t)
     k = {
         "id": kid, "plugin": plugin, "kind": a.kind, "title": a.title.strip(), "body": (a.body or "").strip(),
         "workaround": (a.workaround or "").strip(), "status": "open", "issue": a.issue or "",
@@ -231,7 +263,7 @@ def cmd_know_add(a, h: Path) -> int:
 def cmd_know_update(a, h: Path) -> int:
     plugin = check_plugin(a.plugin)
     p = know_path(h, plugin)
-    ks = read_jsonl(p)
+    ks = read_knowledge(p)
     for k in ks:
         if k["id"] == a.id:
             if a.status:
@@ -263,7 +295,7 @@ def cmd_know_show(a, h: Path) -> int:
         p.stem for p in (h / "knowledge").glob("*.jsonl")) if (h / "knowledge").is_dir() else []
     shown = 0
     for plugin in plugins:
-        ks = [k for k in read_jsonl(know_path(h, plugin)) if a.status == "all" or k.get("status") == a.status]
+        ks = [k for k in read_knowledge(know_path(h, plugin)) if a.status == "all" or k.get("status") == a.status]
         if not ks:
             continue
         print(f"# {plugin} の知識\n")
@@ -284,6 +316,11 @@ def cmd_know_show(a, h: Path) -> int:
             shown += 1
     if not shown:
         print("（該当する知識はありません）")
+    return 0
+
+
+def cmd_home(a, h: Path) -> int:
+    print(json.dumps({"home": str(h), "git": is_git(h), "exists": h.is_dir()}, ensure_ascii=False))
     return 0
 
 
@@ -337,6 +374,9 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("know-show", help="知識を Markdown で見る")
     s.add_argument("--plugin"); s.add_argument("--status", default="all", choices=KNOW_STATUS + ["all"])
     s.set_defaults(fn=cmd_know_show)
+
+    s = sub.add_parser("home", help="置き場所と、それが git のリポジトリか（チームで分け合っているか）を返す")
+    s.set_defaults(fn=cmd_home)
 
     s = sub.add_parser("search", help="似た知識を探す")
     s.add_argument("--plugin", required=True); s.add_argument("words", nargs="+")
