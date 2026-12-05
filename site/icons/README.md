@@ -1,16 +1,18 @@
 # プラグインのアイコン
 
-nok-plugins の 8 つのプラグインの、顔のある道具キャラのアイコン。`<名前>.svg` が元の絵で、`<名前>.png` は 1024×1024 の書き出し（公式ディレクトリの基準：正方形・一辺 512〜2048 px・2 MB 未満。SVG は使えない）。
+nok-plugins の 8 つのプラグインのアイコン。pipe-in のロゴ（ブランド「プラグ」、nok-pipe-in の `docs/decisions/D0030-brand-plug.md`）の形にそろえてある：暗い地に Outfit の小文字の名前（ティール `#5fc4ab`）、コンセントから出たコーラル（`#f2724b`）のコードが、そのプラグインの道具の線画につながる。`pipe-in.png` は pipe-in のアイコンそのもの。
 
-プラグインのアイコンにするときは、PNG を各プラグインの `.claude-plugin/icon.png` に写す（kanna 以外は別のリポジトリにある）。
+どれも 1024×1024 の PNG（公式ディレクトリの基準：正方形・一辺 512〜2048 px・2 MB 未満）。プラグインのアイコンにするときは、各プラグインの `.claude-plugin/icon.png` に写す（kanna 以外は別のリポジトリにある）。
 
-| 名前 | 絵 | 色 |
-| --- | --- | --- |
-| fushin | 聞き取りのバインダー | #2f5bd3 |
-| toryo | 家の骨組み | #1f7a6b |
-| konomi | ハートの画面 | #d6457a |
-| takumi | 盾と虫めがね | #3b2f8f |
-| fude | 筆 | #b8860b |
-| pipe-in | 水の出るパイプ | #1f86a8 |
-| kanna | 鉋と削りくず | #c8401a |
-| ranbiki | 蘭引（蒸留の器） | #8a4b2a |
+| 名前 | コードの先の道具 |
+| --- | --- |
+| fushin | バインダー（聞き取り） |
+| toryo | 家（組み立て） |
+| konomi | ハート（好み） |
+| takumi | チェックの盾（守り） |
+| fude | 筆 |
+| pipe-in | プラグ（pipe-in のロゴ） |
+| kanna | 鉋 |
+| ranbiki | フラスコと滴（蒸留） |
+
+字体の Outfit は SIL Open Font License 1.1。

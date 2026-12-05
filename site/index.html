@@ -7,7 +7,7 @@
 <link rel="icon" href="icons/kanna.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 社内の道具案内。やさしく、迷わせない。道具たちが自分で「こんなとき呼んでね」と話す
    IDEA: 職人の道具たちが、仕事を順にバトン（書類）で手渡していく絵巻
@@ -15,16 +15,16 @@
    COLOUR and TYPE: 道具ごとの色（アイコンと同じ）を、白か夜の藍の地に。Zen Maru Gothic ＋ Noto Sans JP
    LAYOUT: 扉 → 3 つの流れ（横に並び、狭い画面では縦）→ 早見表 → 入れ方 */
 :root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#141a29,#e9eef8);--mute:light-dark(#4d5873,#a9b4cc);
- --band:light-dark(#f3f5fa,#101a2e);--card:light-dark(#ffffff,#141e35);--line:light-dark(#d7dce8,#28355a);
- --bub:light-dark(#fffbea,#1d2742);--shu:light-dark(#c8401a,#ff8a62);
+ --bg:light-dark(#f6f6f4,#161514);--ink:light-dark(#23201e,#f2ece6);--mute:light-dark(#6b625c,#ada39b);
+ --band:light-dark(#ecebe7,#1d1b19);--card:light-dark(#ffffff,#211f1d);--line:light-dark(#e4ded8,#36322f);
+ --bub:light-dark(#ffffff,#211f1d);--shu:light-dark(#c2471f,#ff8a65);--teal:light-dark(#167d6b,#5fc4ab);
  --fushin:#2f5bd3;--toryo:#1f7a6b;--konomi:#d6457a;--takumi:#3b2f8f;--fude:#b8860b;--pipe:#1f86a8;--kanna:#c8401a;--ranbiki:#8a4b2a;
  --c-fushin:light-dark(#2f5bd3,#8fb0ff);--c-toryo:light-dark(#1f7a6b,#6fd6c0);--c-konomi:light-dark(#c23a6c,#ff8fb6);--c-takumi:light-dark(#3b2f8f,#b4a8ff);
  --c-fude:light-dark(#8a6408,#f0c66a);--c-pipe:light-dark(#176a86,#7fd3ee);--c-kanna:light-dark(#b8380f,#ff8a62);--c-ranbiki:light-dark(#8a4b2a,#e7a57c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif;line-height:1.25;text-wrap:balance;margin:0}
+h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;line-height:1.25;text-wrap:balance;margin:0}
 h1{font-size:clamp(30px,4.6vw,50px);font-weight:900}
 h2{font-size:clamp(24px,3vw,34px);font-weight:900}
 h3{font-size:20px;font-weight:700}
@@ -46,7 +46,7 @@ img.ic{display:block;border-radius:24%;box-shadow:0 4px 0 rgb(0 0 0/.12)}
 .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:28px}
 .door{display:flex;flex-direction:column;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px;transition:transform .2s,border-color .2s}
 .door:hover,.door:focus-visible{transform:translateY(-4px);border-color:var(--shu)}
-.door .q{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:22px;line-height:1.3}
+.door .q{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:22px;line-height:1.3}
 .door .faces{display:flex;gap:8px;flex-wrap:wrap}
 .door .faces img{width:64px;height:64px}
 .door .go{margin-top:auto;color:var(--shu);font-weight:700}
@@ -55,7 +55,7 @@ img.ic{display:block;border-radius:24%;box-shadow:0 4px 0 rgb(0 0 0/.12)}
 .road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:28px;position:relative}
 .st{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 10px;position:relative}
 .st img.ic{width:112px;height:112px}
-.st .nm{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:22px;margin-top:10px}
+.st .nm{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:22px;margin-top:10px}
 .st .yo{color:var(--mute);font-size:13px}
 .bub{position:relative;background:var(--bub);border:2px solid var(--line);border-radius:16px;padding:10px 14px;margin:0 0 14px;font-weight:600;min-height:72px;display:grid;place-items:center;width:100%}
 .bub::after{content:"";position:absolute;left:50%;bottom:-10px;width:16px;height:16px;background:var(--bub);border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:translateX(-50%) rotate(45deg)}
@@ -129,7 +129,7 @@ footer{color:var(--mute);font-size:14px;margin-top:32px}
  <h2>業務アプリを作る：4 人のバトンリレー <span class="kao">ε=ε=(ノ≧∇≦)ノ</span></h2>
  <p class="lead">左から順に呼びます。前の人が書いた書類（バトン）を、次の人が読んで仕事をします。途中から始めてもかまいません（シートが無くても、業務の説明から始められます）。</p>
  <div class="road" id="road"></div>
- <div class="loopback"><img class="ic" src="icons/takumi.svg" alt=""><p><b>takumi は 2 回呼ぶ</b>のがおすすめ。設計ができたら実装の前に <code>kyoui</code> で脅威を洗い出し、実装の後に <code>ninka-check</code>・<code>himitsu-check</code> で確かめます。takumi は報告だけで、直すのは自分たちです。</p></div>
+ <div class="loopback"><img class="ic" src="icons/takumi.png" alt=""><p><b>takumi は 2 回呼ぶ</b>のがおすすめ。設計ができたら実装の前に <code>kyoui</code> で脅威を洗い出し、実装の後に <code>ninka-check</code>・<code>himitsu-check</code> で確かめます。takumi は報告だけで、直すのは自分たちです。</p></div>
 </div>
 </section>
 
@@ -138,7 +138,7 @@ footer{color:var(--mute);font-size:14px;margin-top:32px}
  <h2>書く・流す</h2>
  <div class="two">
   <div class="panel c-fude">
-   <div class="hd"><img class="ic" src="icons/fude.svg" alt=""><div><h3 class="nm">fude（筆）</h3><p class="yo">1 本の原稿を、ノックのサイト・Zenn・Qiita・note へ。</p></div></div>
+   <div class="hd"><img class="ic" src="icons/fude.png" alt=""><div><h3 class="nm">fude（筆）</h3><p class="yo">1 本の原稿を、ノックのサイト・Zenn・Qiita・note へ。</p></div></div>
    <ol class="mini">
     <li><span><b>書く</b>：題や構成から一緒に考える <code>/fude:fude-write</code></span></li>
     <li><span><b>点検</b>：文体と非公開情報の漏れを見る <code>/fude:fude-review</code></span></li>
@@ -148,7 +148,7 @@ footer{color:var(--mute);font-size:14px;margin-top:32px}
    <p class="note">点検に落ちた原稿は、勝手に通さず止まって教えてくれます。</p>
   </div>
   <div class="panel c-pipe">
-   <div class="hd"><img class="ic" src="icons/pipe-in.svg" alt=""><div><h3 class="nm">pipe-in（パイプイン）</h3><p class="yo">pipe-in のパイプを、会話で作る・直す・流す。</p></div></div>
+   <div class="hd"><img class="ic" src="icons/pipe-in.png" alt=""><div><h3 class="nm">pipe-in（パイプイン）</h3><p class="yo">pipe-in のパイプを、会話で作る・直す・流す。</p></div></div>
    <ol class="mini pipe">
     <li><span><b>作る・直す</b>：パイプを会話で組み立てる</span></li>
     <li><span><b>流す</b>：進み具合をアーティファクトで見る</span></li>
@@ -171,14 +171,14 @@ footer{color:var(--mute);font-size:14px;margin-top:32px}
    <g fill="none" stroke="var(--c-kanna)" stroke-width="4" marker-end="url(#ar)">
     <path d="M300 98 A150 150 0 0 1 364 166"/><path d="M364 294 A150 150 0 0 1 300 362"/><path d="M160 362 A150 150 0 0 1 96 294"/><path d="M96 166 A150 150 0 0 1 160 98"/>
    </g>
-   <image clip-path="url(#ck)" href="icons/kanna.svg" x="175" y="175" width="110" height="110"/>
+   <image clip-path="url(#ck)" href="icons/kanna.png" x="175" y="175" width="110" height="110"/>
    <g font-size="15" font-weight="700" text-anchor="middle" fill="currentColor">
     <rect x="160" y="52" width="140" height="56" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><text x="230" y="76">1 点検する</text><text x="230" y="97" font-size="12" font-weight="400" fill="var(--mute)">kanna-audit</text>
     <rect x="330" y="202" width="140" height="56" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><text x="400" y="226">2 eval を足す</text><text x="400" y="247" font-size="12" font-weight="400" fill="var(--mute)">kanna-eval-design</text>
     <rect x="160" y="352" width="140" height="56" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><text x="230" y="376">3 回して比べる</text><text x="230" y="397" font-size="12" font-weight="400" fill="var(--mute)">kanna-eval-run</text>
     <rect x="-10" y="202" width="140" height="56" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2" transform="translate(10 0)"/><text x="70" y="226">4 1 か所直す</text><text x="70" y="247" font-size="12" font-weight="400" fill="var(--mute)">kanna-tune</text>
    </g>
-   <image clip-path="url(#cr)" href="icons/ranbiki.svg" x="410" y="350" width="80" height="80"/>
+   <image clip-path="url(#cr)" href="icons/ranbiki.png" x="410" y="350" width="80" height="80"/>
    <path d="M300 380 C 350 400, 380 400, 404 392" fill="none" stroke="var(--c-ranbiki)" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#ar)"/>
    <text x="455" y="450" font-size="13" text-anchor="middle" fill="var(--c-ranbiki)" font-weight="700">ranbiki で蒸留</text>
   </svg>
@@ -190,7 +190,7 @@ footer{color:var(--mute);font-size:14px;margin-top:32px}
     <li><span><b>回す</b> <code>/kanna:kanna-eval-run</code>：費用の上限を見せてから haiku で。台帳で前の回と比べる</span></li>
     <li><span><b>直す</b> <code>/kanna:kanna-tune</code>：落ちた所を 1 回に 1 か所だけ</span></li>
    </ol>
-   <div class="panel c-ranbiki" style="margin-top:18px"><div class="hd" style="margin:0"><img class="ic" src="icons/ranbiki.svg" alt="" style="width:56px;height:56px"><p><b class="nm">ranbiki</b>：sonnet で通って haiku で落ちる所は、上のモデルの解き方をスキル 1 枚に蒸留 <code>/ranbiki:distill-skill</code></p></div></div>
+   <div class="panel c-ranbiki" style="margin-top:18px"><div class="hd" style="margin:0"><img class="ic" src="icons/ranbiki.png" alt="" style="width:56px;height:56px"><p><b class="nm">ranbiki</b>：sonnet で通って haiku で落ちる所は、上のモデルの解き方をスキル 1 枚に蒸留 <code>/ranbiki:distill-skill</code></p></div></div>
    <p class="note">全部を自動で回すなら、リポジトリに <code>.kanna.json</code> を置いて <code>/kanna:kanna-loop</code>（改善の回）。eval は利用料がかかるので、haiku から、了承を取ってから流します。</p>
   </div>
  </div>
@@ -227,7 +227,7 @@ footer{color:var(--mute);font-size:14px;margin-top:32px}
 /plugin install pipe-in@nok-plugins
 /plugin install kanna@nok-plugins
 /plugin install ranbiki@nok-plugins</pre></div>
- <footer>もとにした資料：このリポジトリの README.md・.claude-plugin/marketplace.json・plugins/kanna/・docs/harness-review.md・docs/patches/（2026-12-03 時点）。konomi の残りのスキルと pipe-in のスキル名は、それぞれのリポジトリを見てください。アイコンは <code>site/icons/</code>（SVG と 1024px の PNG）。</footer>
+ <footer>もとにした資料：このリポジトリの README.md・.claude-plugin/marketplace.json・plugins/kanna/・docs/harness-review.md・docs/patches/（2026-12-03 時点）。konomi の残りのスキルと pipe-in のスキル名は、それぞれのリポジトリを見てください。アイコンは <code>site/icons/</code>（pipe-in のロゴの形にそろえた 1024px の PNG）。</footer>
 </div>
 </section>
 
@@ -235,7 +235,7 @@ footer{color:var(--mute);font-size:14px;margin-top:32px}
 {
 const NM={fushin:'fushin',toryo:'toryo',konomi:'konomi',takumi:'takumi',fude:'fude','pipe-in':'pipe-in',kanna:'kanna',ranbiki:'ranbiki'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ic=(n,s)=>`<img class="ic" src="icons/${n}.svg" alt="${esc(n)}" width="${s}" height="${s}">`;
+const ic=(n,s)=>`<img class="ic" src="icons/${n}.png" alt="${esc(n)}" width="${s}" height="${s}">`;
 document.querySelectorAll('.faces').forEach(d=>{d.innerHTML=d.dataset.f.split(' ').map(n=>ic(n,64)).join('')});
 const R=[
  ['fushin','普請','何を作るか、一緒に決めよう！',['gyomu-sheet','kengen-hyo','data-sekkei'],'作り方（構成）は決めない','業務要件シート','docs/gyomu-sheet.md'],
@@ -272,7 +272,7 @@ const Q=[
  ['dev','Haiku でも Sonnet と同じように解けるようにしたい','ranbiki','/ranbiki:distill-skill','スキル 1 枚＋効果の測り'],
 ];
 const tb=document.querySelector('#qt tbody');
-tb.innerHTML=Q.map(r=>`<tr data-g="${r[0]}"><td data-l="こんなとき">${esc(r[1])}</td><td data-l="だれ"><span class="who"><img src="icons/${r[2]}.svg" alt="">${esc(r[2])}</span></td><td data-l="呼び方"><code>${esc(r[3])}</code></td><td data-l="できる物">${esc(r[4])}</td></tr>`).join('');
+tb.innerHTML=Q.map(r=>`<tr data-g="${r[0]}"><td data-l="こんなとき">${esc(r[1])}</td><td data-l="だれ"><span class="who"><img src="icons/${r[2]}.png" alt="">${esc(r[2])}</span></td><td data-l="呼び方"><code>${esc(r[3])}</code></td><td data-l="できる物">${esc(r[4])}</td></tr>`).join('');
 const q=document.getElementById('q'),chips=[...document.querySelectorAll('.chip')],empty=document.getElementById('empty');
 let g='';
 function filt(){const w=q.value.trim().toLowerCase();let n=0;
