@@ -760,3 +760,25 @@ def test_loop_skill_keeps_ledger_and_adds_missing_cases():
     assert "1b. **足りないケース**" in skill and "QG01" in skill
     assert "ledger.jsonl" in skill and "消さずにコミットに含める" in skill
     assert "版の決め打ち" in skill
+    assert "台帳だけで 1 コミット" in skill                         # 2026-12-05：直す物が無い回の記録も main に残す
+
+
+def test_gate_lets_ledger_only_rounds_in_without_bump_and_keeps_ledger_append_only(tmp_path):
+    # 2026-12-05 の回：直す物が無い回の台帳の行が、版を上げていないので main に入れられず手元に残った
+    repo = git_repo(tmp_path, SUBSCRIPTION)
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "main"], check=True)
+    write(repo, "plugin/evals/ledger.jsonl", '{"ts": "2026-11-30", "model": "haiku"}\n')
+    commit(repo, "base2")
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "-B", "work"], check=True)
+    led = repo / "plugin/evals/ledger.jsonl"
+    led.write_text(led.read_text() + '{"ts": "2026-12-05", "model": "haiku"}\n')
+    commit(repo)
+    assert gate(repo) == []                                          # 台帳に足しただけ → 版を上げなくてよい
+    led.write_text('{"ts": "2026-12-05", "model": "haiku"}\n')        # 前の回の記録を消す
+    commit(repo)
+    assert any("台帳の行を消しています" in w for w in gate(repo))
+    led.write_text('{"ts": "2026-11-30", "model": "haiku"}\n{"ts": "2026-12-05", "model": "haiku"}\n')
+    t = repo / "tests/test_x.py"
+    t.write_text(t.read_text() + "\n\ndef test_y():\n    assert True\n")  # 台帳のほかも変えたら、今までどおり版が要る
+    commit(repo)
+    assert any("版を上げていません" in w for w in gate(repo))

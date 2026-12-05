@@ -2,6 +2,12 @@
 
 版は `.claude-plugin/plugin.json` の `version`（[semver](https://semver.org/lang/ja/)）。新しい版を上に足す。書き方は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に合わせる（足した・変えた・直した・消した）。
 
+## [0.2.1] - 2026-12-05
+
+### 直した
+
+- 直す物が無い回の eval の記録（台帳の行）が、版を上げていないためにゲートを通らず、手元の枝に残っていた（2026-12-05 の回の fude と konomi）。`kanna_gate.py` が、台帳だけの変更を版なしで通すようにした。あわせて台帳の行を消す変更は止める（前の回の記録を書き換えない）。kanna-loop の手順 6 に「台帳だけでも PR にする」を足した
+
 ## [0.2.0] - 2026-11-30
 
 ### 足した

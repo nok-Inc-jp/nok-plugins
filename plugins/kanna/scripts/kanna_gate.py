@@ -10,7 +10,8 @@
   4. 人の確認が要る物（pr_only：フック・MCP・既にあるケースの grader など）は、base に kanna_fix.py を流した
      結果と 1 字も違わないこと（決まった直しだけなら通す。それ以外の変更は、採点を甘くしていないかを人が見る）
   5. eval のケースとテストを消していない・減らしていないこと（足すのはよい）
-  6. 変えた行数が上限以内で、版を上げてあること（台帳と、新しく足したケースは行数に数えない）
+  6. 変えた行数が上限以内で、版を上げてあること（台帳と、新しく足したケースは行数に数えない。
+     台帳は足すだけ。台帳だけの変更は版を上げなくてよい）
   7. harness_lint の必須の外れが 0 で、推奨の外れが base より増えていないこと
   8. スキル・リファレンス・エージェントの文を変えたなら、kanna_ab.py の証拠があり、判定が adopt で、
      対照が base の版・直した版が HEAD の版を測った物であること（指紋で突き合わせる。判定は証拠の数から計算し直す）
@@ -176,8 +177,13 @@ def judge(repo: Path, base: str, evidence: list[Path], run_check: bool) -> list[
                 total += int(added) + int(deleted)
         if total > ap["max_lines"]:
             why.append(f"変えた行数が上限を超えています（{total} 行。上限 {ap['max_lines']} 行）")
+        # 台帳は足すだけ（前の回の記録を書き換えない）。台帳だけの変更は、入れた人に届く物が無いので版を上げなくてよい
+        ledger_only = bool(stats) and all(any(r[-1].endswith(n) for n in NOT_COUNTED) for r in stats)
+        for row in stats:
+            if any(row[-1].endswith(n) for n in NOT_COUNTED) and row[1] not in ("-", "0"):
+                why.append(f"台帳の行を消しています（{row[1]} 行）: {row[-1]}")
         vf = ap.get("version_file")
-        if vf:
+        if vf and not ledger_only:
             try:
                 old = semver(json.loads(git(repo, "show", f"{base}:{vf}")).get("version"))
                 new = semver(json.loads((repo / vf).read_text(encoding="utf-8")).get("version"))

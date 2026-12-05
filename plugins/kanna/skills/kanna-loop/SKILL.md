@@ -52,7 +52,7 @@ main に入れてよいかは `kanna_gate.py` が `VERDICT: merge` と言った�
    ```
    `adopt` でなければ直しを戻す（`git checkout -- <ファイル>`）。`adopt` ならコミットする。
 5. **蒸留**。同じケースを sonnet と haiku で流し（`--model sonnet --runs 3 --keep-temp`、予算の帳簿つき）、`python3 K/kanna_distill.py gaps <sonnet の result.json> <haiku の result.json>` で差のあるケースを出す。差があれば、いちばん差の大きい 1 件で `material` を作り、Agent で `kanna-distiller` に渡して教えを 1 つ書かせる（書く先はスキルの `SKILL.md` か `references/`。distiller が直接書く）。4 と同じ形で A/B を流し、`adopt` でなければ戻す。
-6. **締め**。eval の台帳（`evals/ledger.jsonl`）に回の結果が足されていれば、消さずにコミットに含める（ゲートは台帳を行数に数えない）。採った直し、または 1b で足したケースがあれば、版を上げ（`plugin.json` の `version` の 3 つ目を 1 つ上げる）、CHANGELOG に「何を・なぜ・A/B の数」を書いてコミットする。`python3 K/kanna_gate.py --repo . --run-check --evidence .kanna/ab-*.json` を流す。push して PR を作り、説明に基準の回の点・採った直しと証拠の数・採らなかった直し・採点の誤りの記録を書く。`VERDICT: merge` のときだけ main に入れる。採った直しも足したケースも無ければ PR を作らない。ゲートが「テストの行を消しています」と言い、それが古いテストの版の決め打ち（`== "0.11.0"` など）なら、回の中では直さず PR に残し、決め打ちを「この版以上」にする変更を人に勧める。
+6. **締め**。eval の台帳（`evals/ledger.jsonl`）に回の結果が足されていれば、消さずにコミットに含める（ゲートは台帳を行数に数えない）。採った直し、または 1b で足したケースがあれば、版を上げ（`plugin.json` の `version` の 3 つ目を 1 つ上げる）、CHANGELOG に「何を・なぜ・A/B の数」を書いてコミットする。`python3 K/kanna_gate.py --repo . --run-check --evidence .kanna/ab-*.json` を流す。push して PR を作り、説明に基準の回の点・採った直しと証拠の数・採らなかった直し・採点の誤りの記録を書く。`VERDICT: merge` のときだけ main に入れる。採った直しも足したケースも無く、台帳に行が足されただけのときは、版を上げずに台帳だけで 1 コミットにし、同じように PR とゲートに掛ける（ゲートは台帳だけの変更を版なしで通す。回の記録を main に残すため）。台帳も変わっていなければ PR を作らない。ゲートが「テストの行を消しています」と言い、それが古いテストの版の決め打ち（`== "0.11.0"` など）なら、回の中では直さず PR に残し、決め打ちを「この版以上」にする変更を人に勧める。
 7. **報告**。日本語で短く：基準の回の点、直したこと（採った・採らなかった・数）、蒸留の結果、ゲートの判定と理由、使った費用（帳簿の `spent`）、PR の URL。
 
 ## 返す形
